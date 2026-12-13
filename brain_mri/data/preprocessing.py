@@ -354,14 +354,11 @@ def get_seg_train_transforms(img_size: int = 256) -> A.Compose:
         A.HorizontalFlip(p=0.5),
         A.VerticalFlip(p=0.5),
         A.RandomRotate90(p=0.5),
-        A.ShiftScaleRotate(
-            shift_limit=0.1, scale_limit=0.15, rotate_limit=15,
-            border_mode=cv2.BORDER_CONSTANT, value=0, mask_value=0, p=0.5,
+        A.Affine(
+            translate_percent=(-0.1, 0.1), scale=(0.85, 1.15), rotate=(-15, 15),
+            border_mode=cv2.BORDER_CONSTANT, fill=0, fill_mask=0, p=0.5,
         ),
-        A.ElasticTransform(
-            alpha=120, sigma=120 * 0.05,
-            border_mode=cv2.BORDER_CONSTANT, value=0, mask_value=0, p=0.3,
-        ),
+        A.ElasticTransform(alpha=120, sigma=120 * 0.05, p=0.3),
         A.GridDistortion(num_steps=5, distort_limit=0.3, p=0.3),
         A.RandomBrightnessContrast(brightness_limit=0.2, contrast_limit=0.2, p=0.5),
         A.CLAHE(clip_limit=4.0, tile_grid_size=(8, 8), p=0.3),

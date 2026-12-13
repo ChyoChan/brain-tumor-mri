@@ -57,6 +57,7 @@ def test_jpeg_sources_produce_lossless_patches_matching_inference(monkeypatch, t
     assert patches[0][0].endswith("scan.jpg.png")
 
 
+@pytest.mark.filterwarnings("error::DeprecationWarning")
 @pytest.mark.parametrize("training", [False, True])
 def test_segmentation_transforms_match_served_input_range(training):
     pytest.importorskip("albumentations")
