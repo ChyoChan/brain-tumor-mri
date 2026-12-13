@@ -44,9 +44,10 @@ git clone https://github.com/ChyoChan/brain-tumor-mri.git
 cd brain-tumor-mri
 python3.11 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-runtime.txt
+python -m pip install -r requirements.txt
 ```
 
+This installs the app, training, evaluation, and test dependencies together.
 The runtime selects CUDA when available, then Apple MPS, then CPU. A GPU is
 optional. See [setup details](docs/setup.md) for dependency and CUDA notes.
 
@@ -136,8 +137,8 @@ original sample filenames; the browser works with other supported filenames.
 
 ### Optional: macOS Conda launchers
 
-The Finder launchers require an **existing Conda environment** with the runtime
-requirements installed. They default to an environment named `rag`; set
+The Finder launchers require an **existing Conda environment** with the project
+dependencies installed. They default to an environment named `rag`; set
 `MRI_CONDA_ENV` to use your own environment:
 
 ```bash
@@ -158,11 +159,10 @@ Obtain and extract the data separately under `data/raw/`, retaining its
 the source's terms. Training settings live in
 [configs/pipeline_config.yaml](configs/pipeline_config.yaml).
 
-Install the training extras, freeze a classification split, and train models
-that the default frontend can discover:
+With the environment from [step 1](#1-clone-and-install) active, freeze a
+classification split and train the models used by the default frontend.
 
 ```bash
-python -m pip install -r requirements-training.txt
 python scripts/prepare_classification_split.py --data-dir data/raw --output data/processed/classification_split_v1.json
 python scripts/train_segmentation.py --model resunet
 python scripts/train_classification.py --mode full --manifest data/processed/classification_split_v1.json
@@ -221,8 +221,9 @@ outputs/metrics/         archived metrics; vlm/ contains historical VLM experime
 docs/setup.md            dependency, model compatibility, and calibration details
 ```
 
-Raw data, generated patches, model weights, reports, and generated figures stay
-local and are excluded by [.gitignore](.gitignore).
+[.gitignore](.gitignore) excludes local datasets, model weights, reports, and
+new files under `outputs/`. The published results above remain tracked.
+Review changes to those files after rerunning notebooks.
 
 ## Development checks
 
@@ -235,9 +236,6 @@ python -m pytest tests -q
 python -m compileall -q brain_mri app scripts
 ```
 
-`requirements-runtime.txt` installs frontend dependencies;
-`requirements-training.txt` adds training/notebook tools;
-`requirements-dev.txt` adds test tools. `requirements.txt` includes all three.
 [GitHub Actions](https://github.com/ChyoChan/brain-tumor-mri/actions/workflows/tests.yml)
 checks dependencies, tests, and Python compilation on Linux with CPU PyTorch.
 Tests use generated fixtures and model doubles without private data or weights.
@@ -250,4 +248,4 @@ Tests use generated fixtures and model doubles without private data or weights.
 | Address already in use | Stop the existing server or start with `--port 8766` and use that URL. |
 | No samples appear | Upload an image, or add images under the optional `Classification/Testing/` layout and restart. No MRI samples ship with the repo. |
 | Metadata or calibration mismatch | Keep sidecars with their matching weights; select the recorded training segmenter and restart after replacing files. |
-| A training/test import is missing | Install `requirements-training.txt` or the complete `requirements.txt` in the same environment used to run the command. |
+| A Python import is missing | Run `python -m pip install -r requirements.txt` in the environment used to run the command. |

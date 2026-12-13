@@ -1,35 +1,19 @@
 # Reproducible setup and weights
 
-Use Python 3.11. Install into a fresh environment rather than upgrading an
-unrelated Conda environment:
+Use a fresh Python 3.11 environment for the app, training, evaluation, and tests.
 
 ```bash
 python3.11 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-runtime.txt
+python -m pip install -r requirements.txt
 python scripts/run_frontend.py
 ```
 
-`requirements-runtime.txt` pins direct frontend dependencies. The core pins come
-from the local inference environment; `grad-cam` is the correct distribution
-name for `pytorch_grad_cam`. Grad-CAM declares `opencv-python`, while
-Albumentations declares `opencv-python-headless`; training installs both at the
-same pinned OpenCV version. The project uses image-processing APIs, not OpenCV
-GUI windows. Minimal Linux systems may need their distribution's `libGL` runtime
-package when installing the frontend environment alone.
+`requirements.txt` pins direct dependencies. The `grad-cam` package provides
+`pytorch_grad_cam` and requires `opencv-python`. Albumentations requires
+`opencv-python-headless`, so both OpenCV packages use the same version.
+Minimal Linux systems may need their distribution's `libGL` runtime package.
 
-For training, evaluation plots, and notebook utilities:
-
-```bash
-python -m pip install -r requirements-training.txt
-```
-
-For tests, add `requirements-dev.txt`; `requirements.txt` installs all three
-groups. These are direct dependency pins, not a complete transitive lock file.
-The pinned requirements resolve in a clean-install dry run on the development
-Mac without modifying its existing environment. GitHub Actions installs the
-training extras on Linux and checks dependency compatibility, tests, and Python
-compilation without downloading datasets or project checkpoints.
 CUDA users should install matching PyTorch wheels from the official PyTorch
 instructions instead of using the CPU-only CI installation command.
 
@@ -90,7 +74,6 @@ this new split is created; their names do not define the frozen evaluation split
 
 ### Cropped and dual-input classifiers
 
-Install `requirements-training.txt` before using the training/evaluation scripts.
 For `--mode cropped` or `--mode dual`, `segmentation.model`, `in_channels`,
 `out_channels`, and `base_filters` in `configs/pipeline_config.yaml` must match
 the segmentation weights. `--seg-checkpoint` changes the weight file, not its

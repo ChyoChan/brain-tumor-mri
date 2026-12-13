@@ -23,11 +23,9 @@ models/**/*.pth
 *.ckpt
 *.h5
 
-# Generated figures (metrics JSON/CSV are kept)
-outputs/figures/
-outputs/gradcam/
-outputs/**/*.png
-outputs/**/*.jpg
+# Keep published results tracked and new experiment files local.
+/outputs/
+*.predictions.csv
 
 # Course reports and paper (kept locally, not on GitHub)
 Report/
