@@ -16,6 +16,7 @@ jobs:
       MPLBACKEND: Agg
       OMP_NUM_THREADS: "2"
     steps:
+      - run: git config --global init.defaultBranch main
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
