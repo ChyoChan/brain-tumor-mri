@@ -8,7 +8,11 @@ import sys
 from pathlib import Path
 
 import pytest
+import torch
+from PIL import Image
 
+from brain_mri.data.classification import BrainTumorDataset, get_val_transforms
+from brain_mri.models.classification import build_resnet50
 from brain_mri.utils import project_root
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,3 +56,30 @@ def test_notebook_core_imports_resolve(notebook):
                 for name in node.names:
                     if name.name.startswith("brain_mri"):
                         importlib.import_module(name.name)
+
+
+def test_baseline_notebook_reports_prediction_when_label_disagrees(tmp_path):
+    notebook = ROOT / "notebooks/pure_classification_baseline.ipynb"
+    cells = json.loads(notebook.read_text())["cells"]
+    stage = next("".join(c["source"]) for c in cells if "gradcam_pure_" in "".join(c["source"]))
+    (tmp_path / "figures").mkdir()
+    (tmp_path / "reports").mkdir()
+    image = tmp_path / "sample.png"
+    Image.new("RGB", (48, 32)).save(image)
+    dataset = BrainTumorDataset([(str(image), 0)], transform=get_val_transforms(32))
+    model = build_resnet50(pretrained=False)
+    with torch.no_grad():
+        model.fc.weight.zero_()
+        model.fc.bias.copy_(torch.tensor([0.0, 0.0, 2.0, 0.0]))
+
+    exec(stage, {
+        "model": model, "torch": torch, "DEVICE": torch.device("cpu"),
+        "test_dataset": dataset, "OUTPUT_DIR": tmp_path,
+    })
+
+    report = (tmp_path / "reports/report_pure_01.txt").read_text()
+    assert "Classifier predicted class: pituitary." in report
+    assert "71.1% (uncalibrated softmax score)" in report
+    with Image.open(tmp_path / "figures/gradcam_pure_01.png") as overlay:
+        assert overlay.size == (48, 32)
+        assert overlay.mode == "RGB"

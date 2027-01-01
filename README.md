@@ -196,17 +196,35 @@ shared Python package.
 
 ## Results and limitations
 
-The [archived full-image baseline](outputs/metrics/resnet50_full_test_metrics.json)
-records **99.15% accuracy**. Saved results describe the original experiments;
-retraining with corrected preprocessing and a newly frozen split may produce
-different scores. Patient-independent validation has not been established.
+These charts describe the original experiments. The [dataset audit](outputs/metrics/dataset_audit.json)
+found 426 extra copies of byte-identical files among 7,023 classification images.
+The current split keeps exact duplicates together. The historical results predate
+that check, and patient-independent validation remains unverified.
 
-[The dataset audit](outputs/metrics/dataset_audit.json) found 426 extra
-byte-identical files among 7,023 images. Current split generation groups exact
-duplicates, but this does not retroactively validate the historical scores.
-Segmentation results also depend on whether real or pseudo-masks were used.
-See [saved metrics](outputs/metrics) and the
-[results summary](outputs/results_summary.csv) for the archived outputs.
+### Full-image classification
+
+The [archived ResNet50 baseline](outputs/metrics/resnet50_full_test_metrics.json)
+classified **697 of 703 test images correctly (99.15%)**. Five of the six errors
+were images labelled meningioma. The class counts cover the full dataset, while
+the confusion matrix covers only the original test split.
+
+| All classification images | Full-image ResNet50 test predictions |
+| --- | --- |
+| ![Class counts for 1,621 glioma, 1,645 meningioma, 1,757 pituitary and 2,000 no-tumor images](docs/figures/class_distribution.png) | ![Confusion matrix with three meningiomas classified as glioma, two as no tumor, and one glioma as meningioma](docs/figures/pure_classification_confusion_matrix.png) |
+
+### Segmentation
+
+In the [three-model comparison](outputs/metrics/unet_resunet_attention_comparison.csv),
+ResUNet had the highest mask overlap on 220 test images, with a **Dice score of
+0.7431** and **IoU of 0.6558**. U-Net had the lowest boundary distance (HD95).
+The [experiment record](outputs/metrics/unet_resunet_attention_results.json)
+lists 14–21 invalid HD95 measurements per model, excluded from those averages.
+
+![Historical Dice, IoU and HD95 scores for U-Net, ResUNet and Attention U-Net](docs/figures/unet_resunet_attention_metrics.png)
+
+Preprocessing, split selection and the use of real or pseudo-masks can all
+affect results. See the [saved metrics](outputs/metrics) and
+[results summary](outputs/results_summary.csv) for other archived runs.
 
 ## Project structure
 
@@ -219,6 +237,7 @@ notebooks/               experiment notebooks importing brain_mri/
 models/checkpoints.json  original checkpoint size/checksum manifest
 outputs/metrics/         archived metrics; vlm/ contains historical VLM experiments
 docs/setup.md            dependency, model compatibility, and calibration details
+docs/figures/            aggregate charts from the original experiments
 ```
 
 [.gitignore](.gitignore) excludes local datasets, model weights, reports, and
