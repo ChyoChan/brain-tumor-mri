@@ -12,16 +12,13 @@ def predict_mask(
     image: np.ndarray,
     device: torch.device,
     threshold: float = 0.5,
-    ensure_nonempty: bool = False,
 ) -> np.ndarray:
     """Run U-Net inference on a single grayscale image (H, W) → binary mask (H, W).
 
     The image is resized to 256×256 for the network, then the mask is
     resized back to the original spatial dimensions.
 
-    Empty predictions remain empty by default. Set ``ensure_nonempty=True``
-    only when the caller already knows a lesion is present; forcing a mask on
-    an unknown image creates false-positive ROIs for no-tumor inputs.
+    Empty predictions remain empty so no-tumor inputs do not get a forced ROI.
     """
     model.eval()
     h, w = image.shape[:2]
@@ -42,15 +39,6 @@ def predict_mask(
         dtype=np.float32,
     )
     mask_full = (prob_full > threshold).astype(np.uint8)
-
-    # Optional fallback for known-positive images only.
-    if ensure_nonempty and mask_full.sum() == 0 and float(prob_full.max()) > 0.0:
-        adaptive_thr = float(np.clip(prob_full.max() * 0.5, 0.10, max(0.10, threshold - 1e-3)))
-        mask_full = (prob_full > adaptive_thr).astype(np.uint8)
-
-    if ensure_nonempty and mask_full.sum() == 0:
-        q = float(np.quantile(prob_full, 0.995))
-        mask_full = (prob_full >= q).astype(np.uint8)
 
     # Keep only largest connected component to reduce speckle noise.
     if mask_full.sum() > 0:

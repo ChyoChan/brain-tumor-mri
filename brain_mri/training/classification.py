@@ -15,14 +15,39 @@ from sklearn.metrics import (
 )
 
 from brain_mri.constants import CLASS_NAMES
-from brain_mri.checkpoints import save_metadata
-from brain_mri.data.classification import (
-    BrainTumorDataset,
-    get_train_transforms,
-    get_val_transforms,
-)
-from brain_mri.models.classification import build_resnet50
+from brain_mri.checkpoints import save_metadata, sha256_file
+from brain_mri.data.classification import DualInputBrainTumorDataset
+from brain_mri.data.splits import ClassificationSplit
+from brain_mri.models.classification import build_resnet50_dual_input
 from brain_mri.utils import AverageMeter, EarlyStopping, fmt_time
+
+
+def classifier_metadata(
+    cfg: dict, split: ClassificationSplit, mode: str,
+    *, seg_model: str = "", seg_checkpoint: str | Path | None = None,
+) -> dict:
+    """Describe the preprocessing and weights used to produce the training inputs."""
+    if cfg["dataset"]["classes"] != CLASS_NAMES or cfg["dataset"]["num_classes"] != len(CLASS_NAMES):
+        raise ValueError("Configured class order must match the deployed class order")
+    if cfg["classification"]["input_size"] != 224:
+        raise ValueError("The deployed classifier preprocessing requires input_size=224")
+    if mode not in {"full", "cropped", "dual"}:
+        raise ValueError(f"Unknown classifier mode: {mode}")
+    metadata = {
+        "mode": mode, "architecture": "resnet50_dual" if mode == "dual" else "resnet50",
+        "class_names": CLASS_NAMES, "input_size": 224,
+        "normalization": "grayscale_imagenet_v1",
+        "crop_contract": "full_image" if mode == "full" else "roi_v1",
+        "split_fingerprint": split.fingerprint, "dataset_fingerprint": split.dataset_fingerprint,
+    }
+    if mode != "full":
+        name = seg_model.lower().replace("-", "").replace("_", "")
+        if name in {"attentionunet", "attunet"}:
+            name = "attention_unet"
+        if name not in {"unet", "resunet", "attention_unet"} or seg_checkpoint is None:
+            raise ValueError("Cropped and dual classifiers need a segmentation model and checkpoint")
+        metadata["segmentation"] = {"model": name, "sha256": sha256_file(seg_checkpoint)}
+    return metadata
 
 
 def compute_class_weights(labels: List[int], num_classes: int = 4) -> torch.Tensor:
@@ -183,36 +208,31 @@ def train_classifier(
 
 
 def grid_search_hyperparams(
-    train_samples: List[Tuple[str, int]],
-    val_samples: List[Tuple[str, int]],
-    lr_candidates: List[float],
-    bs_candidates: List[int],
+    train_ds: DualInputBrainTumorDataset,
+    val_ds: DualInputBrainTumorDataset,
+    cls_cfg: dict,
     device: torch.device,
     epochs: int = 15,
-    num_classes: int = 4,
-    input_size: int = 224,
-    aug_cfg: Optional[dict] = None,
 ) -> Dict:
-    """Run a lightweight grid search over LR × batch_size."""
+    """Tune the dual classifier on the same inputs used for final training."""
     results = []
-    best_f1 = 0.0
+    best_f1 = -float("inf")
     best_params = {}
 
-    labels = [s[1] for s in train_samples]
-    class_weights = compute_class_weights(labels, num_classes).to(device)
+    labels = [s[1] for s in train_ds.samples]
+    class_weights = compute_class_weights(labels, len(CLASS_NAMES)).to(device)
 
-    combos = [(lr, bs) for lr in lr_candidates for bs in bs_candidates]
+    grid = cls_cfg["grid_search"]
+    combos = [(lr, bs) for lr in grid["learning_rates"] for bs in grid["batch_sizes"]]
     for combo_i, (lr, bs) in enumerate(combos, 1):
         print(f"\n[{combo_i}/{len(combos)}] Grid search: lr={lr}, bs={bs}")
         t0 = time.time()
-        train_ds = BrainTumorDataset(train_samples, get_train_transforms(input_size, aug_cfg))
-        val_ds = BrainTumorDataset(val_samples, get_val_transforms(input_size))
-        train_loader = DataLoader(train_ds, batch_size=bs, shuffle=True, num_workers=2)
-        val_loader = DataLoader(val_ds, batch_size=bs, shuffle=False, num_workers=2)
+        train_loader = DataLoader(train_ds, batch_size=bs, shuffle=True, num_workers=cls_cfg["num_workers"])
+        val_loader = DataLoader(val_ds, batch_size=bs, num_workers=cls_cfg["num_workers"])
 
-        model = build_resnet50(num_classes).to(device)
+        model = build_resnet50_dual_input(len(CLASS_NAMES), cls_cfg["pretrained"]).to(device)
         criterion = nn.CrossEntropyLoss(weight=class_weights)
-        optimizer = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=1e-4)
+        optimizer = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=cls_cfg["weight_decay"])
 
         for epoch in tqdm(range(1, epochs + 1), desc=f"  lr={lr} bs={bs}", leave=False):
             train_one_epoch(model, train_loader, criterion, optimizer, device)

@@ -13,7 +13,7 @@ from PIL import Image
 
 from brain_mri.data.classification import BrainTumorDataset, get_val_transforms
 from brain_mri.models.classification import build_resnet50
-from brain_mri.utils import project_root
+from brain_mri.utils import load_config, metric_input, project_root
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -21,6 +21,15 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_paths_still_resolve_from_the_core_package():
     assert project_root() == ROOT
     assert (project_root() / "configs/pipeline_config.yaml").is_file()
+
+
+def test_archived_metric_is_only_used_when_local_result_is_missing(tmp_path):
+    local = tmp_path / "unet_metrics.json"
+    archive = ROOT / "docs/results" / local.name
+    assert archive.is_file()
+    assert metric_input(local) == archive
+    local.write_text("{}")
+    assert metric_input(local) == local
 
 
 @pytest.mark.parametrize("script", [
@@ -56,6 +65,38 @@ def test_notebook_core_imports_resolve(notebook):
                 for name in node.names:
                     if name.name.startswith("brain_mri"):
                         importlib.import_module(name.name)
+
+
+def test_main_notebook_builds_loaders_with_selected_batch_size(tmp_path, monkeypatch):
+    import brain_mri.training.classification as training
+
+    cells = json.loads((ROOT / "notebooks/main_pipeline.ipynb").read_text())["cells"]
+    cfg = load_config()
+    cfg["classification"].update(
+        batch_size=32, num_workers=0, pretrained=False,
+        grid_search={"learning_rates": [0.001], "batch_sizes": [16]},
+    )
+    image = tmp_path / "scan.png"
+    Image.new("RGB", (16, 16)).save(image)
+    scope = {
+        "cfg": cfg, "CHECKPOINT_DIR": tmp_path, "DEVICE": torch.device("cpu"),
+        "DataLoader": torch.utils.data.DataLoader, "CLASS_NAMES": cfg["dataset"]["classes"],
+    }
+    for split in ("train", "val", "test"):
+        scope[f"{split}_samples"] = scope[f"{split}_patches"] = [(str(image), 0)]
+    monkeypatch.setattr(training, "build_resnet50_dual_input", lambda *args: torch.nn.Sequential(
+        torch.nn.AdaptiveAvgPool2d(1), torch.nn.Flatten(), torch.nn.Linear(6, 4),
+    ))
+    for cell in cells:
+        source = "".join(cell["source"])
+        if cell["cell_type"] != "code" or not any(f"# Cell 2.{i} " in source for i in (1, 2, 3)):
+            continue
+        source = source.replace("RUN_GRID_SEARCH = False", "RUN_GRID_SEARCH = True")
+        exec(source, scope)
+    assert cfg["classification"]["learning_rate"] == 0.001
+    for name in ("train_loader", "val_loader", "test_loader"):
+        assert scope[name].batch_size == 16
+        assert scope[name].dataset[0][0].shape == (6, 224, 224)
 
 
 def test_baseline_notebook_reports_prediction_when_label_disagrees(tmp_path):

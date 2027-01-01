@@ -5,7 +5,8 @@ import pytest
 from PIL import Image
 
 from brain_mri.constants import CLASS_NAMES
-from brain_mri.data.splits import create_classification_manifest, load_classification_manifest
+from brain_mri.data.splits import create_classification_manifest, load_classification_manifest, notebook_split
+from brain_mri.utils import load_config
 
 
 @pytest.fixture
@@ -17,6 +18,16 @@ def classification_images(tmp_path):
         for index in range(10):
             Image.new("RGB", (5, 5), (label * 50, index * 20, 10)).save(folder / f"{index:02}.png")
     return root
+
+
+def test_notebooks_share_the_frozen_split_without_overwriting_it(classification_images, tmp_path):
+    cfg = load_config()
+    cfg["paths"]["raw_data_dir"] = str(classification_images)
+    split = notebook_split(tmp_path, cfg)
+    manifest = tmp_path / "data/processed/classification_split_v1.json"
+    assert load_classification_manifest(manifest) == split
+    cfg["seed"] += 1
+    assert notebook_split(tmp_path, cfg) == split
 
 
 def test_frozen_split_groups_duplicate_bytes_and_patients(classification_images, tmp_path):

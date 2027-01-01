@@ -181,6 +181,15 @@ class ClassificationSplit:
     seed: int
 
 
+def notebook_split(root: Path, cfg: dict) -> ClassificationSplit:
+    """Reuse the CLI split, creating it once on a fresh notebook setup."""
+    raw = root / cfg["paths"]["raw_data_dir"]
+    manifest = root / cfg["paths"]["processed_data_dir"] / "classification_split_v1.json"
+    if not manifest.exists():
+        create_classification_manifest(raw, manifest, seed=cfg["seed"], ratios=cfg["dataset"]["split_ratios"])
+    return load_classification_manifest(manifest, data_dir=raw)
+
+
 def load_classification_manifest(path: str | Path, data_dir: str | Path | None = None) -> ClassificationSplit:
     source = Path(path).resolve()
     manifest = json.loads(source.read_text())

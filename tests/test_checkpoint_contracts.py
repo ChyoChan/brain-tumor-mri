@@ -7,9 +7,32 @@ import torch
 from PIL import Image
 
 import brain_mri.pipeline as inference
-from brain_mri.checkpoints import load_metadata, save_metadata
+from brain_mri.checkpoints import load_metadata, save_metadata, sha256_file
 from brain_mri.constants import CLASS_NAMES
 from brain_mri.calibration import save_temperature_artifact
+from brain_mri.data.splits import ClassificationSplit
+from brain_mri.training.classification import classifier_metadata
+from brain_mri.utils import load_config
+
+
+@pytest.mark.parametrize("mode", ["full", "cropped", "dual"])
+def test_training_metadata_matches_serving_contract(tmp_path, mode):
+    cfg = load_config()
+    split = ClassificationSplit(tmp_path, {}, "split", "dataset", 42)
+    seg = tmp_path / "segmenter.pth"
+    seg.write_bytes(b"segmenter")
+    weights = tmp_path / "classifier.pth"
+    weights.write_bytes(b"classifier")
+    metadata = classifier_metadata(cfg, split, mode, seg_model="ResUNet", seg_checkpoint=seg)
+    save_metadata(weights, metadata)
+    saved = load_metadata(weights, mode, required=True)
+    assert saved["split_fingerprint"] == split.fingerprint
+    assert saved["dataset_fingerprint"] == split.dataset_fingerprint
+    if mode == "full":
+        assert "segmentation" not in saved
+    else:
+        assert saved["segmentation"] == {"model": "resunet", "sha256": sha256_file(seg)}
+        assert saved["crop_contract"] == "roi_v1"
 
 
 def test_metadata_is_bound_to_weights_and_class_order(tmp_path):

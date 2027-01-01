@@ -107,6 +107,11 @@ class DualInputBrainTumorDataset(Dataset):
         return len(self.samples)
 
     def __getitem__(self, idx: int):
+        tensor, _, _ = self.get_views(idx)
+        return tensor, self.samples[idx][1]
+
+    def get_views(self, idx: int):
+        """Return the model input and the two source images for explanations."""
         patch_path, label = self.samples[idx]
         patch_img = Image.open(patch_path).convert("RGB")
         original_path = self.original_lookup.get((label, Path(patch_path).name), patch_path)
@@ -122,4 +127,4 @@ class DualInputBrainTumorDataset(Dataset):
             if self.original_transform
             else self.to_tensor(original_img)
         )
-        return torch.cat([patch_tensor, original_tensor], dim=0), label
+        return torch.cat([patch_tensor, original_tensor], dim=0), patch_img, original_img

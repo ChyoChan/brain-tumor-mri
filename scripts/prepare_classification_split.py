@@ -19,7 +19,7 @@ from brain_mri.data.splits import create_classification_manifest
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data/raw")
-    parser.add_argument("--output", type=Path, default=ROOT / "configs/classification_split.json")
+    parser.add_argument("--output", type=Path, default=ROOT / "data/processed/classification_split_v1.json")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--ratios", type=float, nargs=3, default=(0.8, 0.1, 0.1), metavar=("TRAIN", "VAL", "TEST"))
     parser.add_argument("--groups-csv", type=Path, help="Optional CSV with path (relative to data-dir),patient_id columns")

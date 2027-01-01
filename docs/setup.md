@@ -129,8 +129,13 @@ weights, metadata, or calibration files; runtime settings and models are cached.
 Current segmentation training uses grayscale inputs in `[0, 1]`, matching serving.
 Earlier shared training transforms used `[-1, 1]`; archived metrics describe
 those historical runs and must not be presented as scores for retrained weights.
-The main notebook now generates lossless, label-independent crops under
-`data/processed/patches_resunet_roi_v1/`; reruns do not reuse its older crops.
+The [experiment notebooks](../notebooks/README.md) keep new checkpoints under
+`outputs/checkpoints/` and look up missing metrics in [the archive](results/).
+The main notebook separates lossless crops by split and segmenter checksum.
+The app only loads weights under `models/`. To use a new notebook classifier
+in the app, copy its `best_resnet50_<mode>.pth` and matching `.metadata.json`
+to `models/classification/` and restart. For dual weights, the installed
+ResUNet must match the segmenter used to generate the crops.
 
 Segmentation training and evaluation automatically fall back to Otsu pseudo-masks
 when real image/mask pairs are absent. Provide expert masks for evaluation

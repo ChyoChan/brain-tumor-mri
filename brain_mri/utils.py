@@ -16,6 +16,17 @@ def project_root() -> Path:
     return Path(__file__).resolve().parents[1]
 
 
+def metric_input(path: Path) -> Path:
+    """Prefer a local result when reading a notebook comparison."""
+    if path.is_file():
+        return path
+    archived = project_root() / "docs" / "results" / path.name
+    if archived.is_file():
+        print(f"Using archived result: {archived.name}")
+        return archived
+    return path
+
+
 def seed_everything(seed: int = 42) -> None:
     """Set all random seeds for reproducibility."""
     random.seed(seed)

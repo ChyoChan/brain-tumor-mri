@@ -65,29 +65,6 @@ def discover_images(data_dir: str) -> List[Tuple[str, int]]:
     return samples
 
 
-def stratified_split(
-    samples: List[Tuple[str, int]],
-    ratios: Tuple[float, float, float] = (0.8, 0.1, 0.1),
-    seed: int = 42,
-) -> Tuple[list, list, list]:
-    """80 / 10 / 10 stratified split."""
-    paths, labels = zip(*samples)
-    paths, labels = list(paths), list(labels)
-
-    train_paths, temp_paths, train_labels, temp_labels = train_test_split(
-        paths, labels, test_size=1 - ratios[0], stratify=labels, random_state=seed
-    )
-    val_ratio = ratios[1] / (ratios[1] + ratios[2])
-    val_paths, test_paths, val_labels, test_labels = train_test_split(
-        temp_paths, temp_labels, test_size=1 - val_ratio, stratify=temp_labels, random_state=seed
-    )
-
-    train = list(zip(train_paths, train_labels))
-    val = list(zip(val_paths, val_labels))
-    test = list(zip(test_paths, test_labels))
-    return train, val, test
-
-
 def stratified_split_pairs(
     pairs: List[Tuple[str, str]],
     ratios: Tuple[float, float, float] = (0.8, 0.1, 0.1),

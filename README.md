@@ -196,14 +196,14 @@ shared Python package.
 
 ## Results and limitations
 
-These charts describe the original experiments. The [dataset audit](outputs/metrics/dataset_audit.json)
+These charts describe the original experiments. The [dataset audit](docs/results/dataset_audit.json)
 found 426 extra copies of byte-identical files among 7,023 classification images.
 The current split keeps exact duplicates together. The historical results predate
 that check, and patient-independent validation remains unverified.
 
 ### Full-image classification
 
-The [archived ResNet50 baseline](outputs/metrics/resnet50_full_test_metrics.json)
+The [archived ResNet50 baseline](docs/results/resnet50_full_test_metrics.json)
 classified **697 of 703 test images correctly (99.15%)**. Five of the six errors
 were images labelled meningioma. The class counts cover the full dataset, while
 the confusion matrix covers only the original test split.
@@ -214,17 +214,17 @@ the confusion matrix covers only the original test split.
 
 ### Segmentation
 
-In the [three-model comparison](outputs/metrics/unet_resunet_attention_comparison.csv),
+In the [three-model comparison](docs/results/unet_resunet_attention_comparison.csv),
 ResUNet had the highest mask overlap on 220 test images, with a **Dice score of
 0.7431** and **IoU of 0.6558**. U-Net had the lowest boundary distance (HD95).
-The [experiment record](outputs/metrics/unet_resunet_attention_results.json)
+The [experiment record](docs/results/unet_resunet_attention_results.json)
 lists 14–21 invalid HD95 measurements per model, excluded from those averages.
 
 ![Historical Dice, IoU and HD95 scores for U-Net, ResUNet and Attention U-Net](docs/figures/unet_resunet_attention_metrics.png)
 
 Preprocessing, split selection and the use of real or pseudo-masks can all
-affect results. See the [saved metrics](outputs/metrics) and
-[results summary](outputs/results_summary.csv) for other archived runs.
+affect results. See the [saved metrics](docs/results) and
+[results summary](docs/results/results_summary.csv) for other archived runs.
 
 ## Project structure
 
@@ -235,14 +235,16 @@ configs/                 pipeline configuration
 scripts/                 start/stop, training, evaluation, and checkpoint commands
 notebooks/               experiment notebooks importing brain_mri/
 models/checkpoints.json  original checkpoint size/checksum manifest
-outputs/metrics/         archived metrics; vlm/ contains historical VLM experiments
 docs/setup.md            dependency, model compatibility, and calibration details
 docs/figures/            aggregate charts from the original experiments
+docs/results/            archived metrics and historical VLM comparisons
+outputs/                 local experiment results and notebook checkpoints
+tests/                   automated tests
 ```
 
-[.gitignore](.gitignore) excludes local datasets, model weights, reports, and
-new files under `outputs/`. The published results above remain tracked.
-Review changes to those files after rerunning notebooks.
+[.gitignore](.gitignore) keeps datasets, trained weights, `reports/` and
+`outputs/` local. Notebook comparisons read from `docs/results/` when a local
+metric is missing. Reruns leave the published results and figures intact.
 
 ## Development checks
 

@@ -20,14 +20,17 @@ venv/
 data/raw/
 data/processed/
 models/**/*.pth
+models/**/*.metadata.json
+models/**/*_temperature.json
 *.ckpt
 *.h5
 
-# Keep published results tracked and new experiment files local.
+# Published results live in docs/results/. New runs stay local.
 /outputs/
 *.predictions.csv
 
 # Course reports and paper (kept locally, not on GitHub)
+/reports/
 Report/
 Final_Report/
 

@@ -8,7 +8,6 @@ paths:
   raw_data_dir: "data/raw"
   processed_data_dir: "data/processed"
   segmentation_model_dir: "models/segmentation"
-  classification_model_dir: "models/classification"
   output_dir: "outputs"
 
 dataset:

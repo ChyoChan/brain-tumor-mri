@@ -386,21 +386,10 @@ class CLIPReportGenerator:
         self._processor = None
         self._generation_device = None
         self._generation_unavailable = False
-        self.last_report_source = "unknown"
         self.last_generation_error = ""
 
     def _uses_medgemma(self) -> bool:
         return _is_medgemma_model_name(self.decoder_model_name)
-
-    def reset_generation_state(self, unload_model: bool = False) -> None:
-        """Clear failure latch so generation can retry after env/auth changes."""
-        self._generation_unavailable = False
-        self.last_generation_error = ""
-        self.last_report_source = "unknown"
-        if unload_model:
-            self._decoder = None
-            self._tokenizer = None
-            self._processor = None
 
     def _get_device(self) -> torch.device:
         """Auto-select the best available device."""
@@ -655,7 +644,6 @@ Recorded model outputs:
                 class_name, confidence, focus_region, mask_fraction=mask_fraction,
             )
             report_source = "template_fallback"
-        self.last_report_source = report_source
 
         computed_stage_iou = stage_iou
         if computed_stage_iou is None and segmentation_mask is not None:
